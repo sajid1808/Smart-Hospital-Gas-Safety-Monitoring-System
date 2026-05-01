@@ -1,0 +1,101 @@
+/*************************************************************
+  Blynk is a platform with iOS and Android apps to control
+  ESP8266 over the Internet.
+  This program monitors gas levels and displays status.
+*************************************************************/
+
+#define BLYNK_PRINT Serial
+
+// Blynk configuration
+#define BLYNK_TEMPLATE_ID "TMPL3Z0FlBFBF"
+#define BLYNK_TEMPLATE_NAME "gas"
+#define BLYNK_AUTH_TOKEN "q8Ps2rR20gNZo58bLun-M-D2VLKpSpZ0"
+
+// Include required libraries
+#include <ESP8266WiFi.h>
+#include <BlynkSimpleEsp8266.h>
+#include <Wire.h> 
+#include <LiquidCrystal_I2C.h>
+
+// Initialize LCD (I2C address 0x27, 16x2 display)
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+// WiFi credentials
+char ssid[] = "vivo T2x 5G";
+char pass[] = "aaaaaaaa";
+
+// Define gas sensor pin
+#define gas1 A0
+
+// Variable to store gas value
+int gasValue = 0;
+
+// Threshold value
+int threshold = 900;
+
+// Setup function (runs once)
+void setup()
+{
+  // Start serial communication
+  Serial.begin(9600);
+
+  // Initialize LCD
+  lcd.init();
+  lcd.backlight();
+
+  // Display startup message
+  lcd.setCursor(0,0);
+  lcd.print("GAS QUALITY");
+  lcd.setCursor(0,1);
+  lcd.print("INITIALIZING");
+  delay(2000);
+
+  lcd.clear();
+
+  // Connect to Blynk and WiFi
+  Blynk.begin(BLYNK_AUTH_TOKEN, ssid, pass);
+}
+
+// Loop function (runs repeatedly)
+void loop()
+{
+  // Read gas sensor value
+  gasValue = analogRead(gas1);
+
+  // Print value in Serial Monitor
+  Serial.print("Gas Value: ");
+  Serial.println(gasValue);
+
+  // Display gas value on LCD (for debugging)
+  lcd.setCursor(0,0);
+  lcd.print("Gas:");
+  lcd.print(gasValue);
+  lcd.print("   "); // clear extra digits
+
+  // Condition check
+  if(gasValue > threshold)
+  {
+    // Display harmful gas message
+    lcd.setCursor(0,1);
+    lcd.print("HARMFUL GAS   ");
+
+    // Send data to Blynk
+    Blynk.virtualWrite(V0,"HARMFUL GAS DETECTED");
+    Blynk.logEvent("gas","HARMFUL GAS DETECTED");
+  }
+  else  
+  {
+    // Display safe condition
+    lcd.setCursor(0,1);
+    lcd.print("GAS SAFE      ");
+
+    // Send data to Blynk
+    Blynk.virtualWrite(V0,"GAS QUALITY GOOD");
+  }
+
+  // Small delay for stability
+  delay(500);
+
+  // Run Blynk
+  Blynk.run();
+}
